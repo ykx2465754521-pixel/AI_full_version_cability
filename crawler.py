@@ -6,6 +6,7 @@ JSON endpoint that returns all movies (reviews included) in one payload.
 
 import asyncio
 import os
+from urllib.parse import urljoin
 
 import httpx
 
@@ -51,7 +52,7 @@ async def _fetch_items() -> list[dict] | None:
     return None
 
 
-def _map_item(item: dict) -> dict:
+def _map_item(item: dict, api_url: str) -> dict:
     """Map an API item to the movie dict expected by insert_movie."""
     detail_url = item.get("source_url") or f"douban://{item.get('douban_id', '')}"
 
@@ -68,6 +69,12 @@ def _map_item(item: dict) -> dict:
         for r in (item.get("reviews") or [])[:5]
     ]
 
+    # Normalize relative poster paths (e.g. "/static/posters/x.svg") to
+    # absolute URLs so a frontend on a different origin can load them.
+    poster = item.get("poster") or item.get("cover") or ""
+    if poster.startswith("/"):
+        poster = urljoin(api_url, poster)
+
     return {
         "rank": int(item.get("rank", 0)),
         "title": item.get("title", ""),
@@ -78,7 +85,7 @@ def _map_item(item: dict) -> dict:
         "release_date": item.get("release_date") or item.get("year") or "",
         "genres": genres,
         "short_reviews": short_reviews,
-        "poster_url": item.get("poster") or item.get("cover") or "",
+        "poster_url": poster,
     }
 
 
@@ -97,12 +104,13 @@ async def crawl_top250() -> dict:
         return {"total": 0, "new": 0, "movies": []}
 
     existing = get_existing_urls()
+    api_url = os.getenv("MOVIES_API_URL", API_URL)
     movies: list[dict] = []
     new_count = 0
 
     for item in items:
         try:
-            movie = _map_item(item)
+            movie = _map_item(item, api_url)
             if movie["detail_url"] in existing:
                 continue
             if insert_movie(movie):

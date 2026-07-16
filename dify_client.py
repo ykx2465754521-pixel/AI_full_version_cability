@@ -1,3 +1,4 @@
+import json
 import os
 import httpx
 
@@ -55,20 +56,27 @@ async def analyze_movie(movie_data: dict) -> dict:
     if resp.status_code != 200:
         raise DifyError(f"AI 分析请求失败 (HTTP {resp.status_code})")
 
-    data = resp.json()
+    try:
+        data = resp.json()
+    except ValueError:
+        raise DifyError("AI 响应格式异常，请检查 Dify 配置")
     # Dify workflow returns outputs in data.outputs.text or data.data.outputs
-    outputs = data.get("data", {}).get("outputs", {}) or data.get("outputs", {})
+    outputs = ((data.get("data") or {}).get("outputs") or {}) or (data.get("outputs") or {})
 
     # Try to parse the text output as JSON; fall back to wrapping as insights
     raw_text = outputs.get("text", "") or data.get("answer", "")
     try:
-        import json
         result = json.loads(raw_text)
-        stats = result.get("stats", {})
-        insights = result.get("insights", {})
-        if not stats and not insights:
-            # If the JSON doesn't have expected keys, treat whole thing as insights
-            insights = result
+        if not isinstance(result, dict):
+            # Non-dict JSON (list/number/etc.) — wrap as insights
+            stats = {}
+            insights = {"analysis": raw_text}
+        else:
+            stats = result.get("stats", {})
+            insights = result.get("insights", {})
+            if not stats and not insights:
+                # If the JSON doesn't have expected keys, treat whole thing as insights
+                insights = result
     except (json.JSONDecodeError, TypeError):
         # Plain text response — wrap as insights
         stats = {}

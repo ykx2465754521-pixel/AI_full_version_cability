@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+douban.db
+.env
+.venv/
+venv/

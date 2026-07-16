@@ -1,5 +1,127 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta charset="UTF-8"><title>豆瓣电影 Top 250</title></head>
-<body><h1>豆瓣电影 Top 250 · AI 分析</h1></body>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>豆瓣电影 Top 250 · AI 分析</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <h1 class="logo">🎬 豆瓣电影 Top 250 <span class="logo-accent">· AI 分析</span></h1>
+            <div class="header-actions">
+                <button id="btn-crawl" class="btn btn-primary">
+                    <span class="btn-icon">🐛</span> 爬取数据
+                </button>
+                <button id="btn-dashboard" class="btn btn-secondary">
+                    <span class="btn-icon">📊</span> 查看分析仪表盘
+                </button>
+            </div>
+            <div id="status-bar" class="status-bar">
+                <span id="status-text">就绪</span>
+            </div>
+        </div>
+        <!-- Progress bar -->
+        <div id="progress-container" class="progress-container hidden">
+            <div class="progress-bar">
+                <div id="progress-fill" class="progress-fill"></div>
+            </div>
+            <span id="progress-text" class="progress-text"></span>
+        </div>
+    </header>
+
+    <!-- Filter bar -->
+    <section id="filter-bar" class="filter-bar hidden">
+        <label>筛选：</label>
+        <select id="filter-rating">
+            <option value="">全部评分</option>
+            <option value="9">9 分以上</option>
+            <option value="8">8-9 分</option>
+            <option value="0">8 分以下</option>
+        </select>
+        <select id="filter-year">
+            <option value="">全部年份</option>
+        </select>
+        <select id="filter-genre">
+            <option value="">全部类型</option>
+        </select>
+    </section>
+
+    <!-- Empty state -->
+    <div id="empty-state" class="empty-state">
+        <div class="empty-icon">🎞️</div>
+        <h2>等待探索...</h2>
+        <p>点击上方 <strong>"爬取数据"</strong> 按钮，开始获取豆瓣电影 Top 250</p>
+    </div>
+
+    <!-- Card grid -->
+    <main id="card-grid" class="card-grid hidden"></main>
+
+    <!-- Dashboard panel (collapsible) -->
+    <section id="dashboard" class="dashboard hidden">
+        <div class="dashboard-header">
+            <h2>📊 AI 分析仪表盘</h2>
+            <button id="btn-close-dashboard" class="btn-close">✕</button>
+        </div>
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>评分分布</h3>
+                <div id="chart-rating" class="chart-container"></div>
+            </div>
+            <div class="chart-card">
+                <h3>类型占比</h3>
+                <div id="chart-genre" class="chart-container"></div>
+            </div>
+            <div class="chart-card">
+                <h3>年份趋势</h3>
+                <div id="chart-year" class="chart-container"></div>
+            </div>
+            <div class="chart-card">
+                <h3>主演出镜率 Top 20</h3>
+                <div id="chart-actor" class="chart-container"></div>
+            </div>
+            <div class="chart-card chart-full">
+                <h3>评分 vs 评论数</h3>
+                <div id="chart-scatter" class="chart-container"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Card template (hidden, cloned by JS) -->
+    <template id="card-template">
+        <div class="movie-card">
+            <div class="card-poster">
+                <img src="" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                <div class="poster-placeholder">🎬</div>
+            </div>
+            <div class="card-body">
+                <span class="card-rank"></span>
+                <h3 class="card-title"></h3>
+                <div class="card-meta">
+                    <span class="card-year"></span>
+                    <span class="card-genres"></span>
+                </div>
+                <div class="card-rating">
+                    <span class="star">⭐</span>
+                    <span class="rating-num"></span>
+                    <span class="rating-count"></span>
+                </div>
+                <p class="card-cast"></p>
+                <button class="btn btn-analyze">
+                    <span class="btn-icon">🔍</span> AI 深度分析
+                </button>
+                <div class="analysis-badge hidden">✨ 已分析</div>
+            </div>
+            <div class="card-reviews hidden">
+                <h4>短评</h4>
+                <ul class="review-list"></ul>
+            </div>
+        </div>
+    </template>
+
+    <script src="/app.js"></script>
+</body>
 </html>

@@ -4,7 +4,24 @@
 
 ## 1. 项目概述
 
-爬取豆瓣电影 Top 250 的影片数据，存储到 SQLite，以卡片形式在网页中展示，并接入 Dify AI 能力对影片进行统计分析和内容洞察，结果以可视化图表呈现。
+从本地数据 API（`http://192.168.30.138:8000/api/movies/all`，返回豆瓣 Top 电影的结构化 JSON）获取影片数据，存储到 SQLite，以卡片形式在网页中展示，并接入 Dify AI 能力对影片进行统计分析和内容洞察，结果以可视化图表呈现。
+
+### 数据源说明
+
+数据源为本地 API 而非豆瓣官网直爬。接口一次性返回全部影片（当前 50 部），JSON 字段映射：
+
+| API 字段 | 数据库字段 | 说明 |
+|---------|-----------|------|
+| `rank` | `rank` | 排名 |
+| `title` | `title` | 电影名 |
+| `source_url` | `detail_url` | 豆瓣详情页链接（去重键） |
+| `rate` | `rating` | 评分 |
+| `vote_count` | `rating_count` | 评分人数 |
+| `actors`（逗号分隔字符串） | `cast`（JSON 数组） | 主演 |
+| `release_date` | `release_date` | 上映日期 |
+| `genres`（空格分隔字符串） | `genres`（JSON 数组） | 类型 |
+| `reviews`（数组，取前 5 条 author/content） | `short_reviews` | 短评 |
+| `poster` / `cover` | `poster_url` | 海报 |
 
 ## 2. 技术选型
 
@@ -90,7 +107,7 @@ kaixiangyang/
 
 ### 关键行为
 
-- **爬虫**：逐页爬取（10 页 × 25 部），按 `detail_url` 去重增量插入。请求间隔 2-3 秒，带 User-Agent 伪装。前端轮询 `/api/crawl/status` 获取进度。
+- **数据获取**：单次 GET `http://192.168.30.138:8000/api/movies/all`，解析 JSON 并按 `detail_url` 去重增量插入。无需分页、延迟或反爬处理。前端轮询 `/api/crawl/status` 获取进度（单请求，进度粒度为 开始/完成）。
 - **AI 分析**：先查 `analysis_results` 缓存 → 命中直接返回；未命中调 Dify，30s 超时，结果入库后返回。
 - **聚合接口**：返回已分析电影的评分分布、类型占比、年份趋势、主演出镜率、评分-评论数散点数据，格式化为 ECharts 可直接消费的结构。
 

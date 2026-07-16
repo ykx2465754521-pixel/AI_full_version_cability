@@ -36,6 +36,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 async function loadMovies() {
     try {
         const resp = await fetch("/api/movies");
+        if (!resp.ok) throw new Error(`服务器错误 (${resp.status})`);
         const data = await resp.json();
         movies = data.movies;
         updateStatus(data.total, data.analyzed);
@@ -128,6 +129,7 @@ async function analyzeMovie(movieId, btn) {
             await loadDashboardCharts();
         }
         await loadMovies(); // refresh counts
+        applyFilters();
     } catch (e) {
         alert("分析请求失败: " + e.message);
         btn.disabled = false;
@@ -266,6 +268,10 @@ async function loadDashboardCharts() {
 }
 
 function renderCharts(chartData) {
+    if (typeof echarts === 'undefined') {
+        console.error('ECharts 未加载，请检查网络连接');
+        return;
+    }
     const warmTheme = {
         color: ["#ff7b54", "#f5c542", "#ffbb5e", "#ff9a76", "#ffd56b",
                 "#ff6b6b", "#feca57", "#ff9ff3", "#54a0ff", "#5f27cd"]

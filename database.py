@@ -70,6 +70,16 @@ def insert_movie(movie: dict) -> bool:
         conn.close()
 
 
+def update_movie_reviews(detail_url: str, reviews: list[dict]):
+    conn = get_db()
+    conn.execute(
+        "UPDATE movies SET short_reviews = ? WHERE detail_url = ?",
+        (json.dumps(reviews, ensure_ascii=False), detail_url),
+    )
+    conn.commit()
+    conn.close()
+
+
 def get_all_movies() -> list[dict]:
     conn = get_db()
     rows = conn.execute("""

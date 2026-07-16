@@ -2,7 +2,7 @@ import asyncio
 import re
 import httpx
 from bs4 import BeautifulSoup
-from database import insert_movie, get_existing_urls
+from database import insert_movie, get_existing_urls, update_movie_reviews
 
 _progress = {"page": 0, "phase": "idle", "detail_done": 0, "detail_total": 0}
 
@@ -181,7 +181,7 @@ async def crawl_top250() -> dict:
                     reviews = _parse_detail_page(html)
                     movie["short_reviews"] = reviews
                     # Update the DB record with reviews
-                    insert_movie(movie)
+                    update_movie_reviews(movie["detail_url"], reviews)
                 _progress["detail_done"] += 1
                 await asyncio.sleep(2)
 

@@ -49,11 +49,11 @@ def _parse_list_page(html: str) -> list[dict]:
             rating_el = item.select_one(".rating_num")
             rating = float(rating_el.text.strip()) if rating_el else 0.0
 
-            # Rating count
-            star = item.select_one(".star span")
+            # Rating count: the last span in .star holds "NNN人评价"
+            star_spans = item.select(".star span")
             rating_count = 0
-            if star:
-                count_text = star.text.strip()
+            if star_spans:
+                count_text = star_spans[-1].text.strip()
                 match = re.search(r"(\d+)", count_text)
                 if match:
                     rating_count = int(match.group(1))
@@ -79,16 +79,17 @@ def _parse_list_page(html: str) -> list[dict]:
                 release_date = year_match.group(1)
 
             # Parse genres from the last part of info_text
+            # Last line format: "1994 / 美国 / 犯罪 剧情" — year / country / genres
             genres = []
             parts = info_text.split("\n")
             if parts:
-                last_part = parts[-1].strip()
-                genre_candidates = [g.strip() for g in last_part.split("/")]
-                genres = [
-                    g for g in genre_candidates
-                    if g and not re.match(r"^\d{4}$", g)
-                    and not re.search(r"[一-鿿]{2,}(?:岛|国|亚|洲)", g)
-                ]
+                last_line = parts[-1].strip()
+                segments = [s.strip() for s in last_line.split("/")]
+                if len(segments) >= 3:
+                    # genres are everything after year and country, split on whitespace
+                    genres = [g for seg in segments[2:] for g in seg.split() if g]
+                elif segments:
+                    genres = [g for g in segments[-1].split() if g]
 
             movies.append({
                 "rank": rank,
@@ -176,12 +177,15 @@ async def crawl_top250() -> dict:
 
         async def fetch_reviews(movie: dict):
             async with sem:
-                html = await _fetch(session, movie["detail_url"])
-                if html:
-                    reviews = _parse_detail_page(html)
-                    movie["short_reviews"] = reviews
-                    # Update the DB record with reviews
-                    update_movie_reviews(movie["detail_url"], reviews)
+                try:
+                    html = await _fetch(session, movie["detail_url"])
+                    if html:
+                        reviews = _parse_detail_page(html)
+                        movie["short_reviews"] = reviews
+                        # Update the DB record with reviews
+                        update_movie_reviews(movie["detail_url"], reviews)
+                except Exception:
+                    pass
                 _progress["detail_done"] += 1
                 await asyncio.sleep(2)
 

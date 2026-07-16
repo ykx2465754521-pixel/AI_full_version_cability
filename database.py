@@ -72,12 +72,14 @@ def insert_movie(movie: dict) -> bool:
 
 def update_movie_reviews(detail_url: str, reviews: list[dict]):
     conn = get_db()
-    conn.execute(
-        "UPDATE movies SET short_reviews = ? WHERE detail_url = ?",
-        (json.dumps(reviews, ensure_ascii=False), detail_url),
-    )
-    conn.commit()
-    conn.close()
+    try:
+        conn.execute(
+            "UPDATE movies SET short_reviews = ? WHERE detail_url = ?",
+            (json.dumps(reviews, ensure_ascii=False), detail_url),
+        )
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def get_all_movies() -> list[dict]:

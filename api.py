@@ -122,6 +122,8 @@ def _build_chart_data(all_stats: list[dict], all_insights: list[dict]) -> dict:
         for point in stats.get("rating_vs_reviews", []):
             scatter_data.append(point)
 
+    top_actors_list = sorted(actor_count.items(), key=lambda x: x[1], reverse=True)[:20]
+
     return {
         "rating_distribution": {
             "categories": sorted(rating_dist.keys()),
@@ -136,8 +138,8 @@ def _build_chart_data(all_stats: list[dict], all_insights: list[dict]) -> dict:
             "values": [year_count[k] for k in sorted(year_count.keys())],
         },
         "top_actors": {
-            "names": sorted(actor_count, key=actor_count.get, reverse=True)[:20],
-            "values": sorted(actor_count.values(), reverse=True)[:20],
+            "names": [k for k, v in top_actors_list],
+            "values": [v for k, v in top_actors_list],
         },
         "rating_vs_reviews": scatter_data,
     }
